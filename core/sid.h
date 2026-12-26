@@ -27,6 +27,19 @@ struct SidSettings {  // Chip A..H register values
     double tickHz = 50;   // the replay clock: drum rows and the PWM sweep step on it
 };
 
+namespace sid_detail {
+// Drum programs: one row per replay tick, {wave, pitch multiple}. Last row holds.
+// GCC 6.5 leaves used class-static constexpr arrays undefined. Namespace scope
+// gives them a definition.
+struct Row { int wave; float pitch; };
+static constexpr Row kit[4][6] = {
+    {{8, 8.f}, {4, 1.f}, {1, .7f}, {1, .5f}, {1, .38f}, {1, .3f}},       // kick
+    {{4, 1.5f}, {8, 6.f}, {8, 5.f}, {8, 4.6f}, {8, 4.3f}, {8, 4.f}},     // snare
+    {{8, 14.f}, {8, 14.f}, {8, 13.f}, {8, 13.f}, {8, 12.f}, {8, 12.f}},  // hat
+    {{8, 4.f}, {1, 1.2f}, {1, 1.f}, {1, .9f}, {1, .82f}, {1, .76f}},     // tom
+};
+}  // namespace sid_detail
+
 class SidBank {
     enum Wave { Tri = 1, Saw = 2, Pulse = 4, Noise = 8, Ring = 16 };
     struct Voice {
@@ -93,16 +106,8 @@ class SidBank {
         static constexpr int combo[4] = {Tri | Saw, Pulse | Saw, Pulse | Tri, Ring};
         v.wave = v.lane == 1 ? combo[v.shape] : tone[v.shape];
     }
-    // Drum programs: one row per replay tick, {wave, pitch multiple}. Last row holds.
-    struct Row { int wave; float pitch; };
-    static constexpr Row kit[4][6] = {
-        {{Noise, 8.f}, {Pulse, 1.f}, {Tri, .7f}, {Tri, .5f}, {Tri, .38f}, {Tri, .3f}},       // kick
-        {{Pulse, 1.5f}, {Noise, 6.f}, {Noise, 5.f}, {Noise, 4.6f}, {Noise, 4.3f}, {Noise, 4.f}}, // snare
-        {{Noise, 14.f}, {Noise, 14.f}, {Noise, 13.f}, {Noise, 13.f}, {Noise, 12.f}, {Noise, 12.f}}, // hat
-        {{Noise, 4.f}, {Tri, 1.2f}, {Tri, 1.f}, {Tri, .9f}, {Tri, .82f}, {Tri, .76f}},       // tom
-    };
     void drumRow(Voice& v) {
-        const Row& r = kit[v.shape][v.tick < 5 ? v.tick : 5];
+        const sid_detail::Row& r = sid_detail::kit[v.shape][v.tick < 5 ? v.tick : 5];
         v.wave = r.wave; v.pitch = r.pitch; setInc(v);
     }
 

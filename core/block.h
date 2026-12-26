@@ -22,16 +22,21 @@ namespace chipcore {
 
 struct BlockSettings { int range = 0, tickLock = 0, ring = 0, tone = 0; };
 
+namespace block_detail {
+// [lane 0..1][shape 0..3]: octave shift, FM ratio, FM index, ring (s), index fall (s)
+// GCC 6.5 leaves used class-static constexpr arrays undefined. Namespace scope
+// gives them a definition.
+struct Inst { float octave, ratio, index, decay, indexDecay; bool sustain; };
+static constexpr Inst insts[2][4] = {
+    {{1.f, 1.f, .9f, 1.1f, .12f, false}, {.25f, 1.f, 1.4f, .8f, .08f, false},
+     {4.f, 3.5f, 1.2f, 1.9f, .4f, false}, {2.f, 1.f, .25f, .25f, 1.f, true}},
+    {{4.f, 7.f, .9f, 2.3f, .5f, false}, {4.f, 3.9f, .8f, .35f, .06f, false},
+     {1.f, 1.f, 2.4f, 1.3f, .35f, false}, {.5f, 2.f, 1.6f, .7f, .1f, false}},
+};
+}  // namespace block_detail
+
 class BlockBank {
     static constexpr int kSine = 1024;
-    struct Inst { float octave, ratio, index, decay, indexDecay; bool sustain; };
-    // [lane 0..1][shape 0..3]: octave shift, FM ratio, FM index, ring (s), index fall (s)
-    static constexpr Inst insts[2][4] = {
-        {{1.f, 1.f, .9f, 1.1f, .12f, false}, {.25f, 1.f, 1.4f, .8f, .08f, false},
-         {4.f, 3.5f, 1.2f, 1.9f, .4f, false}, {2.f, 1.f, .25f, .25f, 1.f, true}},
-        {{4.f, 7.f, .9f, 2.3f, .5f, false}, {4.f, 3.9f, .8f, .35f, .06f, false},
-         {1.f, 1.f, 2.4f, 1.3f, .35f, false}, {.5f, 2.f, 1.6f, .7f, .1f, false}},
-    };
     struct Voice {
         bool on = false, pending = false, held = false;
         int lane = 0, shape = 0;
@@ -68,7 +73,7 @@ class BlockBank {
             v.inc = uint32_t(inc > 2147483647.0 ? 2147483647.0 : inc);
             return;
         }
-        const Inst& in = insts[v.lane][v.shape];
+        const block_detail::Inst& in = block_detail::insts[v.lane][v.shape];
         double hz = v.hz;
         if (!s_.range && hz > 0) {                           // fold into F#3 .. F#5
             while (hz < 184.997) hz *= 2.;

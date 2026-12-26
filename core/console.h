@@ -22,15 +22,15 @@ constexpr std::uint16_t gbNoiseStep(std::uint16_t state, bool narrow) noexcept {
     return std::uint16_t(next);
 }
 template<int Size>
-constexpr std::array<float,Size> mixerTable(float a, float b) noexcept {
+inline std::array<float,Size> mixerTable(float a, float b) noexcept {
     std::array<float,Size> table{};
     for (int i=1;i<Size;++i) table[i] = a*i/(b+100.f*i);
     return table;
 }
-inline constexpr auto pulseMix = mixerTable<31>(95.52f,8128.f);
-inline constexpr auto tndMix = mixerTable<203>(163.67f,24329.f);
+static const auto pulseMix = mixerTable<31>(95.52f,8128.f);
+static const auto tndMix = mixerTable<203>(163.67f,24329.f);
 
-constexpr auto patchWaves() noexcept {
+inline auto patchWaves() noexcept {
     // Four original instrument patches, not boot ROM data. Only one 16-byte image plays.
     // Bank 4 holds the WAVE RAM register's custom wave (0.3.0).
     std::array<std::array<std::uint8_t,16>,5> out{};
@@ -169,19 +169,19 @@ class ConsoleBank {
         const auto& c=c_[i];
         if (!c.routed || !c.on) return 0;
         if (i==2) {
-            if constexpr (!GB) return c.level ? console_detail::triangle(c.phase) : 0;
+            if (!GB) return c.level ? console_detail::triangle(c.phase) : 0;
             const int s=(waveBuffer_ >> ((c.phase&1)?0:4)) & 15;
             return c.level==0?0:s>>(c.level>=11?0:c.level>=6?1:2);
         }
         if (!GB && !c.length) return 0;
         int v=c.envPace<0 ? c.level : (GB?c.volume:c.nesEnv.volume);
         if (i==3) return ((lfsr_&1)==(GB?1:0))?v:0;
-        if constexpr (GB) return !c.firstDuty && console_detail::gbDuty(c.shape,c.phase)?v:0;
+        if (GB) return !c.firstDuty && console_detail::gbDuty(c.shape,c.phase)?v:0;
         if (c.reg<8 || sweepTarget(i)>2047) return 0;
         return console_detail::nesDuty(c.shape,c.phase)?v:0;
     }
     template<bool GB> float mix() const noexcept {
-        if constexpr (GB) {
+        if (GB) {
             int sum=0;
             for (int i=0;i<4;++i) {
                 const auto& c=c_[i];
@@ -199,13 +199,13 @@ class ConsoleBank {
         c.left=c.interval;
         if (i<2) { c.phase=(c.phase+1)&7; c.firstDuty=false; }
         else if (i==2) {
-            if constexpr (GB) {
+            if (GB) {
                 if (!c.on) return;
                 c.phase=(c.phase+1)&31;
                 waveBuffer_=waves_[waveBank_][c.phase/2]; fetchAge_=0;
             } else if (c.on && c.length && linear_.value) c.phase=(c.phase+1)&31;
         } else {
-            if constexpr (GB) lfsr_=console_detail::gbNoiseStep(lfsr_,shortNoise_);
+            if (GB) lfsr_=console_detail::gbNoiseStep(lfsr_,shortNoise_);
             else lfsr_=console_detail::nesNoiseStep(lfsr_,shortNoise_);
         }
     }

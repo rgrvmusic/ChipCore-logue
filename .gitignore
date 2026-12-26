@@ -16,3 +16,7 @@ notes-local/
 # Internal working notes (market research, design proposal): not published
 docs/market-comparison.md
 docs/ui-proposal/
+
+# logue
+bin/
+logue/**/.dep

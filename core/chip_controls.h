@@ -18,7 +18,7 @@ namespace chipcore {
 
 // Families: chips that share one register layout.
 enum Family { FamNes, FamPocket, FamAy, FamSn, FamKeygen, FamFm, FamSid, FamBeeper, FamBlock, kFamilyCount };
-inline constexpr int familyOf(int chip) {
+static constexpr int familyOf(int chip) {
     constexpr int f[] = {FamNes, FamNes, FamPocket, FamPocket, FamAy, FamSn, FamKeygen,
                          FamFm, FamSid, FamBeeper, FamBlock};
     return chip < 0 ? FamNes : chip > 10 ? FamBlock : f[chip];
@@ -28,7 +28,7 @@ namespace ctl {
 // Duty sequences (NES / Pocket pulses). Duty index 0..3 = 12.5 / 25 / 50 / 75 %.
 // Up to 8 steps, one per tick; hold = stay on the last step instead of looping.
 struct DutySeq { const char* name; int n; int step[8]; bool hold; };
-inline constexpr DutySeq dutySeqs[16] = {
+static constexpr DutySeq dutySeqs[16] = {
     {"SHAPE", 0, {}, false},
     {"12/25", 2, {0,1}, false},          {"25/50", 2, {1,2}, false},
     {"12-25-50", 4, {0,1,2,1}, false},   {"WAH", 8, {0,0,1,1,2,2,1,1}, false},
@@ -40,28 +40,28 @@ inline constexpr DutySeq dutySeqs[16] = {
     {"WOBBLE", 8, {2,2,2,1,1,0,1,1}, false},
 };
 // NES length counter indices for register values 1..15 (half-frames 2..160).
-inline constexpr int nesLength[16] = {-1, 3,5,7,9,0,13,12,17,2,18,30,4,10,22,8};
-inline constexpr int nesLengthHalfFrames[16] = {0, 2,4,6,8,10,12,14,16,20,24,32,40,60,96,160};
+static constexpr int nesLength[16] = {-1, 3,5,7,9,0,13,12,17,2,18,30,4,10,22,8};
+static constexpr int nesLengthHalfFrames[16] = {0, 2,4,6,8,10,12,14,16,20,24,32,40,60,96,160};
 // Triangle linear counter reloads (quarter frames at 240 Hz).
-inline constexpr int nesLinear[16] = {127, 1,2,3,4,6,8,10,12,16,20,24,32,48,64,96};
+static constexpr int nesLinear[16] = {127, 1,2,3,4,6,8,10,12,16,20,24,32,48,64,96};
 // Pocket length (in 1/256 s units) for register values 1..15.
-inline constexpr int gbLength[16] = {0, 2,3,4,6,8,10,12,16,20,24,32,40,48,56,64};
+static constexpr int gbLength[16] = {0, 2,3,4,6,8,10,12,16,20,24,32,40,48,56,64};
 // AY: envelope shapes (R13) for register values 1..8; 9..15 repeat the last.
-inline constexpr int ayShapes[9] = {-1, 8, 10, 12, 14, 0, 4, 11, 13};
-inline constexpr const char* ayShapeNames[9] = {"SHAPE", "SAW DN", "TRI", "SAW UP", "TRI UP",
+static constexpr int ayShapes[9] = {-1, 8, 10, 12, 14, 0, 4, 11, 13};
+static constexpr const char* ayShapeNames[9] = {"SHAPE", "SAW DN", "TRI", "SAW UP", "TRI UP",
                                                  "DECAY", "ATTACK", "DEC HOLD", "ATK HOLD"};
 // AY fixed envelope rates in milliseconds per cycle, register values 1..15.
-inline constexpr int ayEnvMs[16] = {0, 20,30,45,60,80,110,150,200,280,400,550,750,1000,1400,2000};
+static constexpr int ayEnvMs[16] = {0, 20,30,45,60,80,110,150,200,280,400,550,750,1000,1400,2000};
 // AY key-tracked envelope ratio (envelope cycle / tone cycle), value 0 = 0.2.0.
-inline constexpr float ayBuzz[16] = {1.f, 2.f, .5f, 4.f, .25f, 1.5f, 3.f, .75f, 1.01f, 2.02f, .99f, 6.f, 8.f, 1.333f, .667f, .125f};
-inline constexpr const char* ayBuzzNames[16] = {"X1", "X2", "/2", "X4", "/4", "X1.5", "X3", "X0.75", "X1 BEAT",
+static constexpr float ayBuzz[16] = {1.f, 2.f, .5f, 4.f, .25f, 1.5f, 3.f, .75f, 1.01f, 2.02f, .99f, 6.f, 8.f, 1.333f, .667f, .125f};
+static constexpr const char* ayBuzzNames[16] = {"X1", "X2", "/2", "X4", "/4", "X1.5", "X3", "X0.75", "X1 BEAT",
                                                 "X2 BEAT", "X1 DRIFT", "X6", "X8", "X4/3", "X2/3", "/8"};
 // FM operator ratio sets for MOD RATIO 1..15 (modulator multiple).
-inline constexpr float fmRatios[16] = {0, .5f,1,1.5f,2,3,4,5,6,7,8,9,10,11,12,14};
+static constexpr float fmRatios[16] = {0, .5f,1,1.5f,2,3,4,5,6,7,8,9,10,11,12,14};
 // SID envelope tables (ms), as printed in the 6581 data sheet. Decay/release are 3x.
-inline constexpr int sidAttackMs[16] = {2,8,16,24,38,56,68,80,100,250,500,800,1000,3000,5000,8000};
+static constexpr int sidAttackMs[16] = {2,8,16,24,38,56,68,80,100,250,500,800,1000,3000,5000,8000};
 // Cutoff for the SID / bus low-pass, register 1..15 (Hz).
-inline constexpr int sidCutoffHz[16] = {0, 120,170,240,340,480,680,960,1360,1900,2700,3800,5400,7600,9600,12000};
+static constexpr int sidCutoffHz[16] = {0, 120,170,240,340,480,680,960,1360,1900,2700,3800,5400,7600,9600,12000};
 
 inline void msText(char* o, int n, int ms) {
     if (ms >= 1000) std::snprintf(o, n, ms % 1000 ? "%d.%dS" : "%dS", ms / 1000, (ms % 1000) / 100);
@@ -71,7 +71,7 @@ inline void msText(char* o, int n, int ms) {
 
 struct MacroLabel { const char* name; const char* hint; };
 // Slot labels per family (A..H). nullptr = not wired on this chip ("no register").
-inline constexpr MacroLabel macroLabels[kFamilyCount][8] = {
+static constexpr MacroLabel macroLabels[kFamilyCount][8] = {
     /* NES */    {{"DUTY SEQ","DUTY PER TICK"},{"HW ENVELOPE","FADE / LOOP"},{"SWEEP","PULSE PITCH SWEEP"},
                   {"SWEEP RATE","SWEEP PERIOD"},{"LENGTH","AUTO NOTE CUT"},{"LINEAR","TRIANGLE STACCATO"},
                   {"PITCH DROP","ATTACK BLIP"},{"TREMOLO","VOLUME WOBBLE"}},

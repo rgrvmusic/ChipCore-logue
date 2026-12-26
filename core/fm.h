@@ -27,19 +27,24 @@ struct FmSettings {   // register values 0..15 from Chip A..H; 0 = patch value
     int alg = 0, fb = 0, mod = 0, ratio = 0, ar = 0, dr = 0, rr = 0, lfo = 0;
 };
 
+namespace fm_detail {
+struct Patch { int alg, fb; float mul[4]; float mod; int ar, dr, rr; float sus; };
+// Shape 0..3: BASS, LEAD, E.PIANO, BRASS. Rates use the register scale (higher = faster).
+// GCC 6.5 does not make class-static constexpr members inline. Namespace scope
+// gives these arrays a definition.
+static constexpr Patch patches[4] = {
+    {4, 5, {2.f, 1.f, 1.f, .5f}, .62f, 15, 7, 12, .45f},
+    {4, 6, {1.f, 1.f, 3.f, 1.f}, .48f, 14, 4, 10, .80f},
+    {4, 0, {1.f, 1.f, 14.f, 1.f}, .40f, 15, 6, 9, .30f},
+    {2, 7, {1.f, 1.f, 1.f, 1.f}, .55f, 10, 3, 10, .85f},
+};
+static constexpr bool carrier[8][4] = {
+    {0,0,0,1},{0,0,0,1},{0,0,0,1},{0,0,0,1},{0,1,0,1},{0,1,1,1},{0,1,1,1},{1,1,1,1}};
+static constexpr int carriers[8] = {1,1,1,1,2,3,3,4};
+}  // namespace fm_detail
+
 class FmBank {
     static constexpr int kSine = 1024;
-    struct Patch { int alg, fb; float mul[4]; float mod; int ar, dr, rr; float sus; };
-    // Shape 0..3: BASS, LEAD, E.PIANO, BRASS. Rates use the register scale (higher = faster).
-    static constexpr Patch patches[4] = {
-        {4, 5, {2.f, 1.f, 1.f, .5f}, .62f, 15, 7, 12, .45f},
-        {4, 6, {1.f, 1.f, 3.f, 1.f}, .48f, 14, 4, 10, .80f},
-        {4, 0, {1.f, 1.f, 14.f, 1.f}, .40f, 15, 6, 9, .30f},
-        {2, 7, {1.f, 1.f, 1.f, 1.f}, .55f, 10, 3, 10, .85f},
-    };
-    static constexpr bool carrier[8][4] = {
-        {0,0,0,1},{0,0,0,1},{0,0,0,1},{0,0,0,1},{0,1,0,1},{0,1,1,1},{0,1,1,1},{1,1,1,1}};
-    static constexpr int carriers[8] = {1,1,1,1,2,3,3,4};
     struct Op { uint32_t phase = 0, inc = 0; float env = 0; int stage = 0; }; // 0 off 1 att 2 dec 3 sus 4 rel
     struct Voice {
         Op op[4];
@@ -61,17 +66,17 @@ class FmBank {
     int dacHold_ = 3;
 
     static int clampi(int x, int a, int b) { return x < a ? a : x > b ? b : x; }
-    int alg(const Voice& v) const { return s_.alg ? clampi(s_.alg, 1, 8) - 1 : patches[v.shape].alg; }
-    int fb(const Voice& v) const { return s_.fb ? (s_.fb - 1) / 2 : patches[v.shape].fb; }
-    float modLevel(const Voice& v) const { return s_.mod ? s_.mod / 15.f : patches[v.shape].mod; }
-    int ar(const Voice& v) const { return s_.ar ? s_.ar : patches[v.shape].ar; }
-    int dr(const Voice& v) const { return s_.dr ? s_.dr : patches[v.shape].dr; }
-    int rr(const Voice& v) const { return s_.rr ? s_.rr : patches[v.shape].rr; }
+    int alg(const Voice& v) const { return s_.alg ? clampi(s_.alg, 1, 8) - 1 : fm_detail::patches[v.shape].alg; }
+    int fb(const Voice& v) const { return s_.fb ? (s_.fb - 1) / 2 : fm_detail::patches[v.shape].fb; }
+    float modLevel(const Voice& v) const { return s_.mod ? s_.mod / 15.f : fm_detail::patches[v.shape].mod; }
+    int ar(const Voice& v) const { return s_.ar ? s_.ar : fm_detail::patches[v.shape].ar; }
+    int dr(const Voice& v) const { return s_.dr ? s_.dr : fm_detail::patches[v.shape].dr; }
+    int rr(const Voice& v) const { return s_.rr ? s_.rr : fm_detail::patches[v.shape].rr; }
     float mul(const Voice& v, int i) const {
         static constexpr float metal[4] = {1.f, 1.414f, 2.828f, 3.95f};
         if (v.lane == 1) return metal[i];
-        if (s_.ratio && !carrier[alg(v)][i]) return ctl::fmRatios[clampi(s_.ratio, 1, 15)];
-        return patches[v.shape].mul[i];
+        if (s_.ratio && !fm_detail::carrier[alg(v)][i]) return ctl::fmRatios[clampi(s_.ratio, 1, 15)];
+        return fm_detail::patches[v.shape].mul[i];
     }
     void setIncs(Voice& v) {
         for (int i = 0; i < 4; ++i) {
@@ -87,7 +92,7 @@ class FmBank {
         switch (o.stage) {
             case 1: o.env += attackInc_[ar(v)]; if (o.env >= 1.f) { o.env = 1.f; o.stage = 2; } break;
             case 2: {
-                const float sus = isCarrier ? patches[v.shape].sus : patches[v.shape].sus * .5f;
+                const float sus = isCarrier ? fm_detail::patches[v.shape].sus : fm_detail::patches[v.shape].sus * .5f;
                 const int d = isCarrier ? dr(v) : clampi(dr(v) + 2, 1, 15);
                 o.env = sus + (o.env - sus) * decayMul_[d];
                 break;
@@ -184,13 +189,13 @@ public:
             const int a = alg(v);
             const float m = modLevel(v) * 1.3f;           // modulation depth in cycles (x 2 pi rad)
             float o[4];
-            for (int i = 0; i < 4; ++i) stepEnv(v, v.op[i], carrier[a][i]);
+            for (int i = 0; i < 4; ++i) stepEnv(v, v.op[i], fm_detail::carrier[a][i]);
             const int f = fb(v);
             const float fbIn = f ? (v.fbPrev[0] + v.fbPrev[1]) * .5f * (float(1 << f) / 64.f) : 0.f;
             auto run = [&](int i, float mod) {
                 Op& op = v.op[i];
                 op.phase += s_.lfo ? uint32_t(float(op.inc) * vib) : op.inc;
-                const float lvl = carrier[a][i] ? 1.f : m;
+                const float lvl = fm_detail::carrier[a][i] ? 1.f : m;
                 return sine(op.phase, mod) * op.env * lvl;
             };
             o[0] = run(0, fbIn);
@@ -206,11 +211,11 @@ public:
                 case 6: o[1] = run(1, o[0]); o[2] = run(2, 0); o[3] = run(3, 0); y = o[1] + o[2] + o[3]; break;
                 default: o[1] = run(1, 0); o[2] = run(2, 0); o[3] = run(3, 0); y = o[0] + o[1] + o[2] + o[3]; break;
             }
-            y *= v.amp * (1.f / float(carriers[a])) * trem;
+            y *= v.amp * (1.f / float(fm_detail::carriers[a])) * trem;
             y = float(int(y * 256.f + (y >= 0 ? .5f : -.5f))) * (1.f / 256.f);   // 9-bit channel DAC
             out += y * .22f;
             bool any = false;
-            for (int i = 0; i < 4; ++i) if (carrier[a][i] && v.op[i].stage) any = true;
+            for (int i = 0; i < 4; ++i) if (fm_detail::carrier[a][i] && v.op[i].stage) any = true;
             if (!any) v.on = false;
         }
         return out;

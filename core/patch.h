@@ -32,21 +32,21 @@ struct Parameter {
     const char* const* labels = nullptr;
     const char* unit = "";
 };
-inline constexpr const char* chips[] = {
+static constexpr const char* chips[] = {
     "2A03 NTSC", "2A07 PAL", "Pocket DMG", "Pocket CGB", "3-8910", "76489", "Keygen",
     "2612 FM", "6581", "Beeper", "Block 25" // 0.3.0, appended
 };
-inline constexpr int kChipCount = sizeof(chips)/sizeof(chips[0]);
+static constexpr int kChipCount = sizeof(chips)/sizeof(chips[0]);
 static_assert(kChipCount == 11, "update the Chip parameter range (tools/patch_exchange.py needs literals)");
-inline constexpr const char* lanes[] = {"Tone","Color","Noise"};
-inline constexpr const char* stacks[] = {"Single","Dual"};
-inline constexpr const char* clocks[] = {"PAL 50","NTSC 60","Host x24","Fast 100","Game 20","Redstone 10"};
-inline constexpr const char* arpModes[] = {"Table","Chord","Chord 2 Oct","Chord 3 Oct"};
-inline constexpr const char* arpOrders[] = {"Up","Down","Up/Down","Played","Random"};
-inline constexpr const char* macroModes[] = {"Off","Once","Loop 1","Loop 2","Loop 3","Loop 4","Loop 5","Loop 6","Loop 7","Loop 8"};
-inline constexpr const char* pins[] = {"Low","Mid","High"};
-inline constexpr const char* onOff[] = {"Off","On"};
-inline constexpr Parameter params[kParamCount] = {
+static constexpr const char* lanes[] = {"Tone","Color","Noise"};
+static constexpr const char* stacks[] = {"Single","Dual"};
+static constexpr const char* clocks[] = {"PAL 50","NTSC 60","Host x24","Fast 100","Game 20","Redstone 10"};
+static constexpr const char* arpModes[] = {"Table","Chord","Chord 2 Oct","Chord 3 Oct"};
+static constexpr const char* arpOrders[] = {"Up","Down","Up/Down","Played","Random"};
+static constexpr const char* macroModes[] = {"Off","Once","Loop 1","Loop 2","Loop 3","Loop 4","Loop 5","Loop 6","Loop 7","Loop 8"};
+static constexpr const char* pins[] = {"Low","Mid","High"};
+static constexpr const char* onOff[] = {"Off","On"};
+static constexpr Parameter params[kParamCount] = {
     {"vol","Volume",0,100,75,0,nullptr,"%"},
     {"chip","Chip",0,10,0,11,chips}, {"lane","Lane",0,2,0,3,lanes},
     {"shape","Shape",0,3,1,4}, {"stack","Stack",0,1,0,2,stacks},
@@ -108,13 +108,13 @@ inline constexpr Parameter params[kParamCount] = {
 
 struct Program { const char* name; std::array<float,kParamCount> values{}; };
 struct Edit { Index param; float value; };
-constexpr Program patch(const char* name, std::initializer_list<Edit> edits) {
+inline Program patch(const char* name, std::initializer_list<Edit> edits) {
     Program p{name};
     for (int i=0;i<kParamCount;++i) p.values[i]=params[i].def;
     for (auto e:edits) p.values[e.param]=e.value;
     return p;
 }
-inline constexpr Program programs[] = {
+static const Program programs[] = {
     patch("Boot Pulse", {}),
     patch("Paper Crown", {{Shape,0},{Run,1},{Step2,4},{Step4,11},{Ticks,2},{Decay,6}}),
     patch("Underpass", {{Lane,1},{Chip,1},{Level,15}}),
@@ -195,13 +195,13 @@ inline constexpr Program programs[] = {
     patch("Tremolo Lead", {{Chip,2},{VolMode,2},{MacroSpeed,1},{VolStep1,15},{VolStep2,13},{VolStep3,10},{VolStep4,13},
                            {VolStep5,15},{VolStep6,13},{VolStep7,10},{VolStep8,13},{Vibrato,2},{VibSpeed,6}})
 };
-inline constexpr int kProgramCount = sizeof(programs)/sizeof(programs[0]);
+static constexpr int kProgramCount = sizeof(programs)/sizeof(programs[0]);
 // KEYGEN pan trim per factory program, in dB (+ = the program's lone lead sat that far left).
 // The Wide matrix (L R R L at 100/60) parks the first channel's note left; the engine tilts
 // L/R by this much (power-neutral for a single note) so each program sits centred while it
 // keeps its own channel spread. Measured: summed L/R RMS of notes 48/60/72, vel 110, 1 s.
 // Indexed like programs[]. Only applied while Wide is on and the settings still are a factory program.
-inline constexpr float kPanTrim[kProgramCount] = {
+static constexpr float kPanTrim[kProgramCount] = {
     0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f,
     0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f,
     0.000f, 4.565f, 5.089f, 4.447f, 4.437f, 4.437f, 4.437f, 4.437f,
