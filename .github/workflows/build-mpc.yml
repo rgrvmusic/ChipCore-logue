@@ -1,0 +1,46 @@
+name: Build MPC plugin
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "main"
+  pull_request: {}
+
+jobs:
+  build-mpc:
+    name: Build MPC VST2 plugin
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python packages
+        run: python -m pip install pillow numpy
+
+      - name: Check out the MPC Plugin SDK
+        run: |
+          mkdir -p "$HOME/Projects/akai"
+          git clone https://github.com/inmusic-software/mpc-plugin-builder-sdk.git \
+              "$HOME/Projects/akai/mpc-plugin-builder-sdk"
+          git -C "$HOME/Projects/akai/mpc-plugin-builder-sdk" checkout \
+              c2a720c87dd68cec2d95fe0382099f9b279c3707
+          echo "MPC_SDK=$HOME/Projects/akai/mpc-plugin-builder-sdk" >> "$GITHUB_ENV"
+
+      - name: Build and validate the MPC plugin
+        run: python tools/build_all.py
+
+      - name: Upload Artifact - MPC plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: chipcore-mpc-vst2
+          path: |
+            build/GreasyCratez - VST - ChipCore/
+            dist/chipcore-*-mpc.zip
+          retention-days: 7

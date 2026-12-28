@@ -1,0 +1,41 @@
+name: Build drumlogue units
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "main"
+  pull_request: {}
+
+jobs:
+  build-logue:
+    name: Build logue (drumlogue)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+
+      - name: Install container tools
+        uses: gbraad-actions/setup-container-tools@v1
+
+      - name: Check out the logue SDK
+        run: |
+          mkdir -p "$HOME/Projects/logue"
+          git clone --depth 1 https://github.com/korginc/logue-sdk.git \
+              "$HOME/Projects/logue/logue-sdk"
+
+      # /workspace is the platform directory and the container user's HOME.
+      # The SDK environment script writes its backup there.
+      - name: Make the platform directory writable by the container
+        run: chmod 777 "$HOME/Projects/logue/logue-sdk/platform"
+
+      - name: Build the units
+        run: ./logue/build.sh
+
+      - name: Upload Artifact - units
+        uses: actions/upload-artifact@v4
+        with:
+          name: chipcore-drumlogue-units
+          path: bin/
+          retention-days: 7

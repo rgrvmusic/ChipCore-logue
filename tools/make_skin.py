@@ -1055,6 +1055,10 @@ def proofs(path):
     import shutil
     import subprocess
     import tempfile
+    renderer = SDK / "tools/preview_ui.py"
+    if not renderer.is_file():
+        print("preview_ui.py not found; skipping previews")
+        return
     out = PROJECT / "docs/skin-preview"
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.png"):
@@ -1069,7 +1073,7 @@ def proofs(path):
         def draw(job):
             n, name, state, sets = job
             shots = Path(tmp) / f"shots {n} {state}".strip()
-            cmd = [sys.executable, str(SDK / "tools/preview_ui.py"), str(folder), "--file", "TUI.json", "--params", str(path), "--no-states", "--out", str(shots)]
+            cmd = [sys.executable, str(renderer), str(folder), "--file", "TUI.json", "--params", str(path), "--no-states", "--out", str(shots)]
             r = subprocess.run(cmd + [a for v in sets for a in ("--set", v)], capture_output=True, text=True, encoding="utf-8", errors="replace",
                                env={**os.environ, "PYTHONIOENCODING": "utf-8"})
             pages = sorted(shots.glob("*.png"))
